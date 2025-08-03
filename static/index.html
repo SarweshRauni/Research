@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMR Medical Summary System</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            font-weight: 500;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 25px;
+            font-weight: 500;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+            transform: translateY(-1px);
+        }
+        .alert {
+            border-radius: 15px;
+            border: none;
+        }
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            padding: 12px 15px;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .patient-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 10px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .patient-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+        .summary-section {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 15px 0;
+            border-left: 4px solid #667eea;
+        }
+        .risk-factor {
+            background: #fff3cd;
+            color: #856404;
+            padding: 8px 12px;
+            border-radius: 20px;
+            margin: 5px;
+            display: inline-block;
+            font-size: 0.9rem;
+        }
+        .red-flag {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 8px 12px;
+            border-radius: 20px;
+            margin: 5px;
+            display: inline-block;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .recommendation {
+            background: #d1ecf1;
+            color: #0c5460;
+            padding: 8px 12px;
+            border-radius: 20px;
+            margin: 5px;
+            display: inline-block;
+            font-size: 0.9rem;
+        }
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .metric-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            height: 100%;
+        }
+        .metric-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .metric-label {
+            color: #6c757d;
+            font-weight: 500;
+        }
+        .search-box {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .tab-content {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .nav-tabs .nav-link {
+            border-radius: 15px 15px 0 0;
+            border: none;
+            margin-right: 5px;
+        }
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Navigation -->
+        <nav class="navbar navbar-expand-lg navbar-dark">
+            <div class="container">
+                <a class="navbar-brand" href="#">
+                    <i class="fas fa-hospital-alt me-2"></i>
+                    EMR Medical Summary System
+                </a>
+                <div class="navbar-nav ms-auto">
+                    <span class="navbar-text text-white">
+                        <i class="fas fa-user-md me-1"></i>
+                        Healthcare Provider
+                    </span>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <div class="container mt-4">
+            <!-- Dashboard -->
+            <div v-if="currentView === 'dashboard'" class="row">
+                <div class="col-12">
+                    <h2 class="mb-4">
+                        <i class="fas fa-tachometer-alt me-2"></i>
+                        Dashboard
+                    </h2>
+                </div>
+                
+                <!-- Metrics Cards -->
+                <div class="col-md-3 mb-4">
+                    <div class="metric-card">
+                        <div class="metric-number">{{ analytics.summary_statistics?.total_patients || 0 }}</div>
+                        <div class="metric-label">Total Patients</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="metric-card">
+                        <div class="metric-number">{{ analytics.summary_statistics?.total_summaries || 0 }}</div>
+                        <div class="metric-label">Generated Summaries</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="metric-card">
+                        <div class="metric-number">{{ analytics.summary_statistics?.average_age || 0 }}</div>
+                        <div class="metric-label">Average Age</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="metric-card">
+                        <div class="metric-number">{{ analytics.recent_activity?.recent_patients || 0 }}</div>
+                        <div class="metric-label">Recent Activity</div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <i class="fas fa-bolt me-2"></i>
+                            Quick Actions
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <button @click="currentView = 'patients'" class="btn btn-primary w-100">
+                                        <i class="fas fa-users me-2"></i>
+                                        View Patients
+                                    </button>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <button @click="currentView = 'addPatient'" class="btn btn-primary w-100">
+                                        <i class="fas fa-user-plus me-2"></i>
+                                        Add New Patient
+                                    </button>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <button @click="currentView = 'analytics'" class="btn btn-primary w-100">
+                                        <i class="fas fa-chart-bar me-2"></i>
+                                        Analytics
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Patients List -->
+            <div v-if="currentView === 'patients'">
+                <div class="row">
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h2>
+                                <i class="fas fa-users me-2"></i>
+                                Patients
+                            </h2>
+                            <button @click="currentView = 'addPatient'" class="btn btn-primary">
+                                <i class="fas fa-user-plus me-2"></i>
+                                Add New Patient
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search Box -->
+                <div class="search-box">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <input v-model="searchQuery" 
+                                   @input="searchPatients"
+                                   class="form-control" 
+                                   placeholder="Search patients...">
+                        </div>
+                        <div class="col-md-2">
+                            <input v-model="ageFilter.min" 
+                                   @input="searchPatients"
+                                   class="form-control" 
+                                   type="number" 
+                                   placeholder="Min Age">
+                        </div>
+                        <div class="col-md-2">
+                            <input v-model="ageFilter.max" 
+                                   @input="searchPatients"
+                                   class="form-control" 
+                                   type="number" 
+                                   placeholder="Max Age">
+                        </div>
+                        <div class="col-md-2">
+                            <select v-model="genderFilter" 
+                                    @change="searchPatients"
+                                    class="form-select">
+                                <option value="">All Genders</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button @click="loadPatients" class="btn btn-primary w-100">
+                                <i class="fas fa-sync-alt me-1"></i>
+                                Refresh
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Patients List -->
+                <div class="row">
+                    <div v-for="patient in filteredPatients" :key="patient.patient_id" class="col-md-6 col-lg-4">
+                        <div class="patient-card" @click="selectPatient(patient.patient_id)">
+                            <h5>{{ patient.name }}</h5>
+                            <p class="text-muted mb-2">
+                                <i class="fas fa-calendar me-1"></i>
+                                {{ patient.age }} years old
+                            </p>
+                            <p class="text-muted mb-2">
+                                <i class="fas fa-user me-1"></i>
+                                {{ patient.gender }}
+                            </p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">
+                                    {{ patient.conditions_count }} conditions
+                                </small>
+                                <small class="text-muted">
+                                    {{ patient.medications_count }} medications
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Patient Details -->
+            <div v-if="currentView === 'patientDetail' && selectedPatient">
+                <div class="row">
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h2>
+                                <i class="fas fa-user me-2"></i>
+                                {{ selectedPatient.demographics.first_name }} {{ selectedPatient.demographics.last_name }}
+                            </h2>
+                            <div>
+                                <button @click="generateSummary" 
+                                        :disabled="generatingSummary"
+                                        class="btn btn-primary me-2">
+                                    <span v-if="generatingSummary" class="loading-spinner me-2"></span>
+                                    <i v-else class="fas fa-file-medical me-2"></i>
+                                    Generate Summary
+                                </button>
+                                <button @click="currentView = 'patients'" class="btn btn-outline-secondary">
+                                    <i class="fas fa-arrow-left me-2"></i>
+                                    Back to Patients
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Patient Info Tabs -->
+                <ul class="nav nav-tabs" id="patientTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Overview
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="conditions-tab" data-bs-toggle="tab" data-bs-target="#conditions">
+                            <i class="fas fa-heartbeat me-1"></i>
+                            Conditions
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="medications-tab" data-bs-toggle="tab" data-bs-target="#medications">
+                            <i class="fas fa-pills me-1"></i>
+                            Medications
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="summary-tab" data-bs-toggle="tab" data-bs-target="#summary">
+                            <i class="fas fa-file-medical me-1"></i>
+                            Medical Summary
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="patientTabContent">
+                    <!-- Overview Tab -->
+                    <div class="tab-pane fade show active" id="overview" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h5><i class="fas fa-user me-2"></i>Demographics</h5>
+                                <table class="table">
+                                    <tr>
+                                        <td><strong>Age:</strong></td>
+                                        <td>{{ selectedPatient.demographics.age }} years</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Gender:</strong></td>
+                                        <td>{{ selectedPatient.demographics.gender }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Date of Birth:</strong></td>
+                                        <td>{{ selectedPatient.demographics.date_of_birth }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Phone:</strong></td>
+                                        <td>{{ selectedPatient.demographics.phone || 'Not provided' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Email:</strong></td>
+                                        <td>{{ selectedPatient.demographics.email || 'Not provided' }}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <h5><i class="fas fa-chart-bar me-2"></i>Summary Stats</h5>
+                                <div class="row">
+                                    <div class="col-6 text-center mb-3">
+                                        <div class="metric-number">{{ selectedPatient.conditions.length }}</div>
+                                        <div class="metric-label">Conditions</div>
+                                    </div>
+                                    <div class="col-6 text-center mb-3">
+                                        <div class="metric-number">{{ selectedPatient.medications.length }}</div>
+                                        <div class="metric-label">Medications</div>
+                                    </div>
+                                    <div class="col-6 text-center">
+                                        <div class="metric-number">{{ selectedPatient.lab_results.length }}</div>
+                                        <div class="metric-label">Lab Results</div>
+                                    </div>
+                                    <div class="col-6 text-center">
+                                        <div class="metric-number">{{ selectedPatient.vital_signs.length }}</div>
+                                        <div class="metric-label">Vital Signs</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Conditions Tab -->
+                    <div class="tab-pane fade" id="conditions" role="tabpanel">
+                        <h5><i class="fas fa-heartbeat me-2"></i>Medical Conditions</h5>
+                        <div v-if="selectedPatient.conditions.length === 0" class="alert alert-info">
+                            No conditions recorded for this patient.
+                        </div>
+                        <div v-else class="row">
+                            <div v-for="condition in selectedPatient.conditions" :key="condition.condition_id" class="col-md-6 mb-3">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h6 class="card-title">{{ condition.condition_name }}</h6>
+                                        <p class="card-text">
+                                            <span class="badge bg-secondary me-1">{{ condition.severity }}</span>
+                                            <span class="badge bg-primary">{{ condition.status }}</span>
+                                        </p>
+                                        <small class="text-muted">
+                                            <i class="fas fa-calendar me-1"></i>
+                                            Onset: {{ condition.onset_date || 'Unknown' }}
+                                        </small>
+                                        <div v-if="condition.icd_10_code" class="mt-2">
+                                            <small class="text-muted">ICD-10: {{ condition.icd_10_code }}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Medications Tab -->
+                    <div class="tab-pane fade" id="medications" role="tabpanel">
+                        <h5><i class="fas fa-pills me-2"></i>Current Medications</h5>
+                        <div v-if="selectedPatient.medications.length === 0" class="alert alert-info">
+                            No medications recorded for this patient.
+                        </div>
+                        <div v-else class="row">
+                            <div v-for="medication in selectedPatient.medications" :key="medication.medication_id" class="col-md-6 mb-3">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h6 class="card-title">{{ medication.medication_name }}</h6>
+                                        <p class="card-text">
+                                            <strong>Dosage:</strong> {{ medication.dosage }}<br>
+                                            <strong>Frequency:</strong> {{ medication.frequency }}<br>
+                                            <strong>Route:</strong> {{ medication.route }}
+                                        </p>
+                                        <span class="badge bg-primary">{{ medication.status }}</span>
+                                        <div class="mt-2">
+                                            <small class="text-muted">
+                                                <i class="fas fa-user-md me-1"></i>
+                                                {{ medication.prescribing_physician }}
+                                            </small>
+                                        </div>
+                                        <div v-if="medication.indication">
+                                            <small class="text-muted">
+                                                <i class="fas fa-info-circle me-1"></i>
+                                                {{ medication.indication }}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Medical Summary Tab -->
+                    <div class="tab-pane fade" id="summary" role="tabpanel">
+                        <div v-if="!currentSummary && !generatingSummary">
+                            <div class="alert alert-info text-center">
+                                <i class="fas fa-info-circle me-2"></i>
+                                No medical summary available. Click "Generate Summary" to create one.
+                            </div>
+                        </div>
+                        
+                        <div v-if="generatingSummary" class="text-center">
+                            <div class="loading-spinner me-2"></div>
+                            Generating comprehensive medical summary...
+                        </div>
+
+                        <div v-if="currentSummary" class="medical-summary">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="metric-card">
+                                        <div class="metric-number">{{ Math.round(currentSummary.summary_confidence_score * 100) }}%</div>
+                                        <div class="metric-label">Confidence Score</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="metric-card">
+                                        <div class="metric-number">{{ Math.round(currentSummary.data_completeness_score * 100) }}%</div>
+                                        <div class="metric-label">Data Completeness</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="summary-section">
+                                <h5><i class="fas fa-user me-2"></i>Patient Overview</h5>
+                                <p>{{ currentSummary.patient_overview }}</p>
+                            </div>
+
+                            <div class="summary-section">
+                                <h5><i class="fas fa-heartbeat me-2"></i>Active Conditions</h5>
+                                <p>{{ currentSummary.active_conditions }}</p>
+                            </div>
+
+                            <div class="summary-section">
+                                <h5><i class="fas fa-pills me-2"></i>Current Medications</h5>
+                                <p>{{ currentSummary.current_medications }}</p>
+                            </div>
+
+                            <div class="summary-section">
+                                <h5><i class="fas fa-flask me-2"></i>Recent Lab Results</h5>
+                                <p>{{ currentSummary.recent_lab_results }}</p>
+                            </div>
+
+                            <div class="summary-section">
+                                <h5><i class="fas fa-heart me-2"></i>Vital Signs</h5>
+                                <p>{{ currentSummary.vital_signs_summary }}</p>
+                            </div>
+
+                            <div v-if="currentSummary.risk_factors.length > 0" class="summary-section">
+                                <h5><i class="fas fa-exclamation-triangle me-2"></i>Risk Factors</h5>
+                                <div>
+                                    <span v-for="risk in currentSummary.risk_factors" :key="risk" class="risk-factor">
+                                        {{ risk }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div v-if="currentSummary.red_flags.length > 0" class="summary-section">
+                                <h5><i class="fas fa-flag me-2"></i>Red Flags</h5>
+                                <div>
+                                    <span v-for="flag in currentSummary.red_flags" :key="flag" class="red-flag">
+                                        {{ flag }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div v-if="currentSummary.recommendations.length > 0" class="summary-section">
+                                <h5><i class="fas fa-lightbulb me-2"></i>Recommendations</h5>
+                                <div>
+                                    <span v-for="rec in currentSummary.recommendations" :key="rec" class="recommendation">
+                                        {{ rec }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="summary-section">
+                                <h5><i class="fas fa-clipboard-list me-2"></i>Care Coordination</h5>
+                                <p>{{ currentSummary.care_coordination_notes }}</p>
+                            </div>
+
+                            <div class="text-end mt-3">
+                                <small class="text-muted">
+                                    Generated on {{ new Date(currentSummary.generated_at).toLocaleString() }}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Patient Form -->
+            <div v-if="currentView === 'addPatient'">
+                <div class="row">
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h2>
+                                <i class="fas fa-user-plus me-2"></i>
+                                Add New Patient
+                            </h2>
+                            <button @click="currentView = 'patients'" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>
+                                Back to Patients
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-user me-2"></i>
+                        Patient Demographics
+                    </div>
+                    <div class="card-body">
+                        <form @submit.prevent="createPatient">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">First Name</label>
+                                    <input v-model="newPatient.first_name" type="text" class="form-control" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Last Name</label>
+                                    <input v-model="newPatient.last_name" type="text" class="form-control" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Date of Birth</label>
+                                    <input v-model="newPatient.date_of_birth" type="date" class="form-control" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Gender</label>
+                                    <select v-model="newPatient.gender" class="form-select" required>
+                                        <option value="">Select Gender</option>
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Phone</label>
+                                    <input v-model="newPatient.phone" type="tel" class="form-control">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Email</label>
+                                    <input v-model="newPatient.email" type="email" class="form-control">
+                                </div>
+                                <div class="col-12 mb-3">
+                                    <label class="form-label">Address</label>
+                                    <textarea v-model="newPatient.address" class="form-control" rows="2"></textarea>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <button type="submit" :disabled="creatingPatient" class="btn btn-primary">
+                                    <span v-if="creatingPatient" class="loading-spinner me-2"></span>
+                                    <i v-else class="fas fa-save me-2"></i>
+                                    Create Patient
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alerts -->
+            <div v-for="alert in alerts" :key="alert.id" 
+                 :class="['alert', 'alert-' + alert.type, 'alert-dismissible', 'fade', 'show']">
+                {{ alert.message }}
+                <button @click="removeAlert(alert.id)" type="button" class="btn-close"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    currentView: 'dashboard',
+                    patients: [],
+                    filteredPatients: [],
+                    selectedPatient: null,
+                    currentSummary: null,
+                    analytics: {
+                        summary_statistics: {
+                            total_patients: 0,
+                            total_summaries: 0,
+                            average_age: 0
+                        },
+                        recent_activity: {
+                            recent_patients: 0
+                        }
+                    },
+                    searchQuery: '',
+                    ageFilter: { min: '', max: '' },
+                    genderFilter: '',
+                    newPatient: {
+                        first_name: '',
+                        last_name: '',
+                        date_of_birth: '',
+                        gender: '',
+                        phone: '',
+                        email: '',
+                        address: ''
+                    },
+                    generatingSummary: false,
+                    creatingPatient: false,
+                    alerts: [],
+                    apiBaseUrl: 'http://localhost:8000',
+                    authToken: 'demo_token'
+                }
+            },
+            async mounted() {
+                await this.loadAnalytics();
+                await this.loadPatients();
+            },
+            methods: {
+                async apiCall(method, endpoint, data = null) {
+                    try {
+                        const config = {
+                            method,
+                            url: this.apiBaseUrl + endpoint,
+                            headers: {
+                                'Authorization': `Bearer ${this.authToken}`,
+                                'Content-Type': 'application/json'
+                            }
+                        };
+                        
+                        if (data) {
+                            config.data = data;
+                        }
+                        
+                        const response = await axios(config);
+                        return response.data;
+                    } catch (error) {
+                        console.error('API Error:', error);
+                        this.showAlert('Error: ' + (error.response?.data?.detail || error.message), 'danger');
+                        throw error;
+                    }
+                },
+                async loadAnalytics() {
+                    try {
+                        this.analytics = await this.apiCall('GET', '/analytics/dashboard');
+                    } catch (error) {
+                        console.error('Error loading analytics:', error);
+                    }
+                },
+                async loadPatients() {
+                    try {
+                        const data = await this.apiCall('GET', '/patients/');
+                        this.patients = data.patients;
+                        this.filteredPatients = this.patients;
+                    } catch (error) {
+                        console.error('Error loading patients:', error);
+                    }
+                },
+                async searchPatients() {
+                    try {
+                        const params = new URLSearchParams();
+                        if (this.searchQuery) params.append('query', this.searchQuery);
+                        if (this.ageFilter.min) params.append('age_min', this.ageFilter.min);
+                        if (this.ageFilter.max) params.append('age_max', this.ageFilter.max);
+                        if (this.genderFilter) params.append('gender', this.genderFilter);
+                        
+                        const data = await this.apiCall('GET', '/search/patients?' + params.toString());
+                        this.filteredPatients = data.results;
+                    } catch (error) {
+                        console.error('Error searching patients:', error);
+                    }
+                },
+                async selectPatient(patientId) {
+                    try {
+                        this.selectedPatient = await this.apiCall('GET', `/patients/${patientId}`);
+                        this.currentSummary = null;
+                        this.currentView = 'patientDetail';
+                    } catch (error) {
+                        console.error('Error loading patient:', error);
+                    }
+                },
+                async generateSummary() {
+                    if (!this.selectedPatient) return;
+                    
+                    this.generatingSummary = true;
+                    try {
+                        const request = {
+                            patient_id: this.selectedPatient.demographics.patient_id,
+                            summary_type: 'comprehensive',
+                            include_recommendations: true
+                        };
+                        
+                        this.currentSummary = await this.apiCall('POST', 
+                            `/patients/${this.selectedPatient.demographics.patient_id}/summary`, 
+                            request
+                        );
+                        
+                        this.showAlert('Medical summary generated successfully!', 'success');
+                    } catch (error) {
+                        console.error('Error generating summary:', error);
+                    } finally {
+                        this.generatingSummary = false;
+                    }
+                },
+                async createPatient() {
+                    this.creatingPatient = true;
+                    try {
+                        const patientData = {
+                            demographics: {
+                                first_name: this.newPatient.first_name,
+                                last_name: this.newPatient.last_name,
+                                date_of_birth: this.newPatient.date_of_birth,
+                                gender: this.newPatient.gender,
+                                phone: this.newPatient.phone,
+                                email: this.newPatient.email,
+                                address: this.newPatient.address
+                            },
+                            conditions: [],
+                            medications: [],
+                            lab_results: [],
+                            vital_signs: [],
+                            clinical_notes: [],
+                            allergies: [],
+                            procedures: []
+                        };
+                        
+                        await this.apiCall('POST', '/patients/', patientData);
+                        this.showAlert('Patient created successfully!', 'success');
+                        
+                        // Reset form
+                        this.newPatient = {
+                            first_name: '',
+                            last_name: '',
+                            date_of_birth: '',
+                            gender: '',
+                            phone: '',
+                            email: '',
+                            address: ''
+                        };
+                        
+                        // Reload patients and go back to list
+                        await this.loadPatients();
+                        await this.loadAnalytics();
+                        this.currentView = 'patients';
+                    } catch (error) {
+                        console.error('Error creating patient:', error);
+                    } finally {
+                        this.creatingPatient = false;
+                    }
+                },
+                showAlert(message, type = 'info') {
+                    const alert = {
+                        id: Date.now(),
+                        message,
+                        type
+                    };
+                    this.alerts.push(alert);
+                    
+                    // Auto-remove after 5 seconds
+                    setTimeout(() => {
+                        this.removeAlert(alert.id);
+                    }, 5000);
+                },
+                removeAlert(alertId) {
+                    const index = this.alerts.findIndex(alert => alert.id === alertId);
+                    if (index > -1) {
+                        this.alerts.splice(index, 1);
+                    }
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
